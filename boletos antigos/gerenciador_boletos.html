@@ -1,0 +1,379 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); }
+.app { padding: 1.5rem 1rem; }
+.header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+.header h1 { font-size: 20px; font-weight: 500; color: var(--color-text-primary); }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 1.5rem; }
+.stat-card { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 14px 16px; }
+.stat-label { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 4px; }
+.stat-value { font-size: 22px; font-weight: 500; color: var(--color-text-primary); }
+.stat-value.danger { color: var(--color-text-danger); }
+.stat-value.success { color: var(--color-text-success); }
+.filters { display: flex; gap: 8px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+.filter-btn { padding: 6px 16px; border-radius: 20px; border: 0.5px solid var(--color-border-secondary); background: transparent; color: var(--color-text-secondary); font-size: 13px; cursor: pointer; transition: all 0.15s; }
+.filter-btn.active { background: var(--color-text-primary); color: var(--color-background-primary); border-color: var(--color-text-primary); }
+.filter-btn:hover:not(.active) { background: var(--color-background-secondary); }
+.add-btn { display: flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: var(--color-text-primary); color: var(--color-background-primary); font-size: 13px; cursor: pointer; font-weight: 500; }
+.add-btn:hover { opacity: 0.85; }
+.boleto-list { display: flex; flex-direction: column; gap: 12px; }
+.boleto-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 16px; transition: border-color 0.15s; }
+.boleto-card.urgent { border-left: 3px solid var(--color-border-danger); border-radius: 0 var(--border-radius-lg) var(--border-radius-lg) 0; }
+.boleto-card.paid { border-left: 3px solid var(--color-border-success); border-radius: 0 var(--border-radius-lg) var(--border-radius-lg) 0; }
+.card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.card-info { flex: 1; min-width: 0; }
+.card-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.card-title { font-size: 15px; font-weight: 500; color: var(--color-text-primary); }
+.badge { font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: 500; }
+.badge.paid { background: var(--color-background-success); color: var(--color-text-success); }
+.badge.unpaid { background: var(--color-background-secondary); color: var(--color-text-secondary); }
+.badge.urgent { background: var(--color-background-danger); color: var(--color-text-danger); }
+.card-desc { font-size: 13px; color: var(--color-text-secondary); margin-bottom: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-meta { display: flex; gap: 16px; flex-wrap: wrap; }
+.meta-item { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--color-text-secondary); }
+.meta-item i { font-size: 14px; }
+.card-value { font-size: 18px; font-weight: 500; color: var(--color-text-primary); white-space: nowrap; }
+.card-value.urgent { color: var(--color-text-danger); }
+.card-actions { display: flex; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 0.5px solid var(--color-border-tertiary); align-items: center; flex-wrap: wrap; }
+.action-btn { display: flex; align-items: center; gap: 4px; padding: 5px 12px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: transparent; color: var(--color-text-secondary); font-size: 12px; cursor: pointer; }
+.action-btn:hover { background: var(--color-background-secondary); }
+.action-btn.pay { background: #185FA5; color: #E6F1FB; border-color: #185FA5; font-weight: 500; }
+.action-btn.pay:hover { opacity: 0.85; }
+.action-btn.delete { color: var(--color-text-danger); border-color: var(--color-border-danger); }
+.action-btn.delete:hover { background: var(--color-background-danger); }
+.boleto-img { margin-top: 10px; border-radius: var(--border-radius-md); overflow: hidden; border: 0.5px solid var(--color-border-tertiary); max-height: 120px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.boleto-img img { width: 100%; max-height: 120px; object-fit: cover; }
+.img-placeholder { display: flex; align-items: center; gap: 6px; padding: 20px; color: var(--color-text-secondary); font-size: 13px; background: var(--color-background-secondary); width: 100%; justify-content: center; }
+.modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 1rem; }
+.modal { background: var(--color-background-primary); border-radius: var(--border-radius-lg); border: 0.5px solid var(--color-border-tertiary); width: 100%; max-width: 500px; max-height: 90vh; overflow-y: auto; }
+.modal-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 0.5px solid var(--color-border-tertiary); }
+.modal-header h2 { font-size: 16px; font-weight: 500; color: var(--color-text-primary); }
+.modal-close { background: none; border: none; cursor: pointer; color: var(--color-text-secondary); font-size: 20px; padding: 4px; }
+.modal-body { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label { font-size: 13px; color: var(--color-text-secondary); font-weight: 500; }
+.field input, .field textarea, .field select { border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 8px 12px; font-size: 14px; color: var(--color-text-primary); background: var(--color-background-primary); font-family: var(--font-sans); width: 100%; }
+.field textarea { resize: vertical; min-height: 70px; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.upload-area { border: 0.5px dashed var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 20px; text-align: center; cursor: pointer; color: var(--color-text-secondary); font-size: 13px; background: var(--color-background-secondary); transition: border-color 0.15s; }
+.upload-area:hover { border-color: var(--color-border-primary); }
+.modal-footer { padding: 16px 20px; border-top: 0.5px solid var(--color-border-tertiary); display: flex; gap: 10px; justify-content: flex-end; }
+.btn-cancel { padding: 8px 18px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: transparent; color: var(--color-text-secondary); font-size: 14px; cursor: pointer; }
+.btn-save { padding: 8px 18px; border-radius: var(--border-radius-md); border: none; background: var(--color-text-primary); color: var(--color-background-primary); font-size: 14px; font-weight: 500; cursor: pointer; }
+.empty { text-align: center; padding: 40px 20px; color: var(--color-text-secondary); }
+.empty i { font-size: 40px; margin-bottom: 12px; display: block; }
+.pay-date-inline { display: flex; align-items: center; gap: 8px; flex: 1; }
+.pay-date-inline input { border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 5px 10px; font-size: 12px; color: var(--color-text-primary); background: var(--color-background-primary); }
+.img-preview { position: relative; }
+.img-preview img { width: 100%; border-radius: var(--border-radius-md); max-height: 200px; object-fit: cover; }
+.img-remove { position: absolute; top: 6px; right: 6px; background: rgba(0,0,0,0.5); border: none; border-radius: 50%; width: 24px; height: 24px; cursor: pointer; color: white; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+.fullimg-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; z-index: 200; cursor: pointer; }
+.fullimg-bg img { max-width: 90vw; max-height: 90vh; border-radius: var(--border-radius-lg); }
+</style>
+
+<div class="app" id="app">
+  <h2 class="sr-only">Gerenciador de boletos — acompanhe, filtre e pague seus boletos</h2>
+  <div class="header">
+    <h1><i class="ti ti-receipt" aria-hidden="true" style="margin-right:8px;font-size:20px;vertical-align:-2px;"></i>Meus Boletos</h1>
+    <button class="add-btn" onclick="openModal()"><i class="ti ti-plus" aria-hidden="true"></i>Novo boleto</button>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="filters" id="filters">
+    <button class="filter-btn active" onclick="setFilter('all',this)">Todos</button>
+    <button class="filter-btn" onclick="setFilter('paid',this)">Pagos</button>
+    <button class="filter-btn" onclick="setFilter('unpaid',this)">Não pagos</button>
+    <button class="filter-btn" onclick="setFilter('urgent',this)">Urgentes</button>
+  </div>
+  <div class="boleto-list" id="list"></div>
+</div>
+
+<div id="modal" style="display:none">
+  <div class="modal-bg">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-title">Novo boleto</h2>
+        <button class="modal-close" onclick="closeModal()"><i class="ti ti-x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label>Nome do boleto</label>
+          <input type="text" id="f-name" placeholder="Ex: Conta de luz — março">
+        </div>
+        <div class="field">
+          <label>Descrição</label>
+          <textarea id="f-desc" placeholder="Detalhes adicionais..."></textarea>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label>Valor (R$)</label>
+            <input type="number" id="f-value" placeholder="0,00" min="0" step="0.01">
+          </div>
+          <div class="field">
+            <label>De quem é</label>
+            <input type="text" id="f-owner" placeholder="Ex: Enel, Sabesp...">
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label>Vencimento</label>
+            <input type="date" id="f-due">
+          </div>
+          <div class="field">
+            <label>Status</label>
+            <select id="f-status">
+              <option value="unpaid">Não pago</option>
+              <option value="paid">Pago</option>
+            </select>
+          </div>
+        </div>
+        <div class="field" id="pay-date-field" style="display:none">
+          <label>Data de pagamento</label>
+          <input type="date" id="f-paydate">
+        </div>
+        <div class="field">
+          <label>Foto do boleto</label>
+          <div id="upload-zone" class="upload-area" onclick="document.getElementById('f-img').click()">
+            <i class="ti ti-photo-up" style="font-size:24px;margin-bottom:6px;display:block;" aria-hidden="true"></i>
+            Clique para enviar uma imagem
+          </div>
+          <input type="file" id="f-img" accept="image/*" style="display:none" onchange="handleImg(this)">
+          <div id="img-preview-wrap" style="display:none;margin-top:8px;"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+        <button class="btn-save" onclick="saveBoleto()">Salvar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="fullimg" style="display:none" onclick="document.getElementById('fullimg').style.display='none'">
+  <div class="fullimg-bg"><img id="fullimg-src" src="" alt="Boleto ampliado"></div>
+</div>
+
+<script>
+let boletos = JSON.parse(localStorage.getItem('boletos_app') || '[]');
+let filter = 'all';
+let editId = null;
+let imgData = null;
+
+if (!boletos.length) {
+  const today = new Date();
+  const fmt = d => d.toISOString().split('T')[0];
+  const add = (d,n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+  boletos = [
+    { id: 1, name: 'Conta de luz', desc: 'Referente ao mês de junho', value: 187.50, owner: 'Enel', due: fmt(add(today,4)), status: 'unpaid', paydate: '', img: '' },
+    { id: 2, name: 'Internet', desc: 'Plano fibra 300MB', value: 99.90, owner: 'Vivo', due: fmt(add(today,15)), status: 'unpaid', paydate: '', img: '' },
+    { id: 3, name: 'Água e esgoto', desc: 'Conta mensal', value: 64.30, owner: 'CAGECE', due: fmt(add(today,-5)), status: 'paid', paydate: fmt(add(today,-7)), img: '' },
+    { id: 4, name: 'Aluguel', desc: 'Parcela mensal do apartamento', value: 1200.00, owner: 'Imobiliária Sul', due: fmt(add(today,2)), status: 'unpaid', paydate: '', img: '' },
+  ];
+  save();
+}
+
+function save() { localStorage.setItem('boletos_app', JSON.stringify(boletos)); }
+
+function daysUntil(dateStr) {
+  if (!dateStr) return 999;
+  const today = new Date(); today.setHours(0,0,0,0);
+  const due = new Date(dateStr + 'T00:00:00');
+  return Math.round((due - today) / 86400000);
+}
+
+function isUrgent(b) { return b.status === 'unpaid' && daysUntil(b.due) <= 7; }
+
+function fmtDate(d) {
+  if (!d) return '—';
+  const [y,m,day] = d.split('-');
+  return `${day}/${m}/${y}`;
+}
+
+function fmtVal(v) {
+  return 'R$ ' + parseFloat(v).toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+
+function renderStats() {
+  const all = boletos.length;
+  const paid = boletos.filter(b => b.status === 'paid').length;
+  const unpaid = boletos.filter(b => b.status === 'unpaid').length;
+  const urgent = boletos.filter(isUrgent).length;
+  document.getElementById('stats').innerHTML = `
+    <div class="stat-card"><div class="stat-label"><i class="ti ti-receipt" aria-hidden="true"></i> Total</div><div class="stat-value">${all}</div></div>
+    <div class="stat-card"><div class="stat-label"><i class="ti ti-check" aria-hidden="true"></i> Pagos</div><div class="stat-value success">${paid}</div></div>
+    <div class="stat-card"><div class="stat-label"><i class="ti ti-alert-circle" aria-hidden="true"></i> Urgentes</div><div class="stat-value danger">${urgent}</div></div>
+  `;
+}
+
+function renderList() {
+  let list = boletos;
+  if (filter === 'paid') list = boletos.filter(b => b.status === 'paid');
+  else if (filter === 'unpaid') list = boletos.filter(b => b.status === 'unpaid');
+  else if (filter === 'urgent') list = boletos.filter(isUrgent);
+
+  list = [...list].sort((a,b) => {
+    if (a.status === 'unpaid' && b.status === 'paid') return -1;
+    if (a.status === 'paid' && b.status === 'unpaid') return 1;
+    return daysUntil(a.due) - daysUntil(b.due);
+  });
+
+  const el = document.getElementById('list');
+  if (!list.length) {
+    el.innerHTML = `<div class="empty"><i class="ti ti-inbox" aria-hidden="true"></i>Nenhum boleto encontrado.</div>`;
+    return;
+  }
+  el.innerHTML = list.map(b => {
+    const urg = isUrgent(b);
+    const days = daysUntil(b.due);
+    let urgLabel = '';
+    if (urg) {
+      if (days < 0) urgLabel = `<span class="badge urgent"><i class="ti ti-alert-triangle" aria-hidden="true"></i> Vencido há ${Math.abs(days)}d</span>`;
+      else if (days === 0) urgLabel = `<span class="badge urgent"><i class="ti ti-alert-triangle" aria-hidden="true"></i> Vence hoje!</span>`;
+      else urgLabel = `<span class="badge urgent"><i class="ti ti-alert-triangle" aria-hidden="true"></i> ${days}d restantes</span>`;
+    }
+    const imgHtml = b.img
+      ? `<div class="boleto-img" onclick="showFullImg('${b.img}')" title="Ver boleto ampliado"><img src="${b.img}" alt="Foto do boleto ${b.name}"></div>`
+      : '';
+    const payBtn = b.status === 'unpaid'
+      ? `<div class="pay-date-inline"><button class="action-btn pay" onclick="markPaid(${b.id})"><i class="ti ti-check" aria-hidden="true"></i> Marcar pago</button><input type="date" id="pd-${b.id}" title="Data de pagamento" style="margin-left:0"></div>`
+      : `<span style="font-size:12px;color:var(--color-text-success);display:flex;align-items:center;gap:4px;"><i class="ti ti-check" aria-hidden="true"></i> Pago em ${fmtDate(b.paydate)}</span>`;
+    return `
+    <div class="boleto-card ${urg ? 'urgent' : b.status === 'paid' ? 'paid' : ''}">
+      <div class="card-top">
+        <div class="card-info">
+          <div class="card-title-row">
+            <span class="card-title">${b.name}</span>
+            ${b.status === 'paid' ? '<span class="badge paid">Pago</span>' : '<span class="badge unpaid">Pendente</span>'}
+            ${urgLabel}
+          </div>
+          <div class="card-desc">${b.desc || '—'}</div>
+          <div class="card-meta">
+            <span class="meta-item"><i class="ti ti-building" aria-hidden="true"></i> ${b.owner || '—'}</span>
+            <span class="meta-item"><i class="ti ti-calendar" aria-hidden="true"></i> Vence: ${fmtDate(b.due)}</span>
+          </div>
+        </div>
+        <div class="card-value ${urg ? 'urgent' : ''}">${fmtVal(b.value)}</div>
+      </div>
+      ${imgHtml}
+      <div class="card-actions">
+        ${payBtn}
+        <button class="action-btn" onclick="openEdit(${b.id})" style="margin-left:auto"><i class="ti ti-edit" aria-hidden="true"></i> Editar</button>
+        <button class="action-btn delete" onclick="deleteBoleto(${b.id})"><i class="ti ti-trash" aria-hidden="true"></i></button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function render() { renderStats(); renderList(); }
+
+function setFilter(f, btn) {
+  filter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderList();
+}
+
+function openModal(id) {
+  editId = id || null;
+  imgData = null;
+  document.getElementById('modal-title').textContent = editId ? 'Editar boleto' : 'Novo boleto';
+  const fields = ['name','desc','value','owner','due','status','paydate'];
+  fields.forEach(f => { const el = document.getElementById('f-'+f); if(el) el.value = ''; });
+  document.getElementById('img-preview-wrap').style.display = 'none';
+  document.getElementById('img-preview-wrap').innerHTML = '';
+  document.getElementById('upload-zone').style.display = 'block';
+  document.getElementById('pay-date-field').style.display = 'none';
+  if (editId) {
+    const b = boletos.find(x => x.id === editId);
+    if (b) {
+      document.getElementById('f-name').value = b.name;
+      document.getElementById('f-desc').value = b.desc;
+      document.getElementById('f-value').value = b.value;
+      document.getElementById('f-owner').value = b.owner;
+      document.getElementById('f-due').value = b.due;
+      document.getElementById('f-status').value = b.status;
+      document.getElementById('f-paydate').value = b.paydate;
+      if (b.status === 'paid') document.getElementById('pay-date-field').style.display = '';
+      if (b.img) {
+        imgData = b.img;
+        showImgPreview(b.img);
+      }
+    }
+  }
+  document.getElementById('f-status').onchange = function() {
+    document.getElementById('pay-date-field').style.display = this.value === 'paid' ? '' : 'none';
+  };
+  document.getElementById('modal').style.display = '';
+}
+
+function openEdit(id) { openModal(id); }
+function closeModal() { document.getElementById('modal').style.display = 'none'; imgData = null; }
+
+function handleImg(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => { imgData = e.target.result; showImgPreview(imgData); };
+  reader.readAsDataURL(file);
+}
+
+function showImgPreview(src) {
+  const wrap = document.getElementById('img-preview-wrap');
+  wrap.style.display = '';
+  wrap.innerHTML = `<div class="img-preview"><img src="${src}" alt="Preview do boleto"><button class="img-remove" onclick="removeImg()" title="Remover imagem"><i class="ti ti-x"></i></button></div>`;
+  document.getElementById('upload-zone').style.display = 'none';
+}
+
+function removeImg() {
+  imgData = null;
+  document.getElementById('img-preview-wrap').style.display = 'none';
+  document.getElementById('upload-zone').style.display = 'block';
+  document.getElementById('f-img').value = '';
+}
+
+function saveBoleto() {
+  const name = document.getElementById('f-name').value.trim();
+  if (!name) { alert('Informe o nome do boleto.'); return; }
+  const b = {
+    id: editId || Date.now(),
+    name,
+    desc: document.getElementById('f-desc').value.trim(),
+    value: parseFloat(document.getElementById('f-value').value) || 0,
+    owner: document.getElementById('f-owner').value.trim(),
+    due: document.getElementById('f-due').value,
+    status: document.getElementById('f-status').value,
+    paydate: document.getElementById('f-paydate').value,
+    img: imgData || '',
+  };
+  if (editId) {
+    const i = boletos.findIndex(x => x.id === editId);
+    if (i >= 0) boletos[i] = b;
+  } else {
+    boletos.push(b);
+  }
+  save(); closeModal(); render();
+}
+
+function markPaid(id) {
+  const b = boletos.find(x => x.id === id);
+  if (!b) return;
+  const pd = document.getElementById('pd-'+id);
+  const date = pd ? pd.value : '';
+  b.status = 'paid';
+  b.paydate = date || new Date().toISOString().split('T')[0];
+  save(); render();
+}
+
+function deleteBoleto(id) {
+  if (!confirm('Excluir este boleto?')) return;
+  boletos = boletos.filter(x => x.id !== id);
+  save(); render();
+}
+
+function showFullImg(src) {
+  document.getElementById('fullimg-src').src = src;
+  document.getElementById('fullimg').style.display = '';
+}
+
+render();
+</script>
